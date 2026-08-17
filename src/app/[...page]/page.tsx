@@ -247,10 +247,11 @@ export default async function ContentPage({
                 <Link href="/unisex">Unisex</Link>
                 <Link href="/oversized-t-shirts">Oversized T-Shirts</Link>
                 <Link href="/new-arrivals">New Arrivals</Link>
-                <Link href="/best-sellers">Best Sellers</Link>
+                <Link href="/search?q=caps+hats">Caps &amp; Hats</Link>
               </div>
             </div>
           )}
+
 
           <div className="yas-search-meta">
             {!hasQuery ? (
