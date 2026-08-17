@@ -199,6 +199,103 @@ export default async function ContentPage({
   const publicContact = publicSettings ? getPublicContactLinks(publicSettings) : null;
 
   if (["shop", "men", "women", "unisex", "couples", "kids", "customize", "oversized-t-shirts", "new-arrivals", "best-sellers", "search"].includes(key)) {
+    const rawQuery = queryParams.q;
+    const query = (Array.isArray(rawQuery) ? rawQuery[0] : rawQuery || "").trim();
+
+    if (key === "search") {
+      const searchProducts = query ? await searchStorefrontProducts(query) : [];
+      const hasQuery = Boolean(query);
+      const hasResults = searchProducts.length > 0;
+
+      return (
+        <section className="yas-search-page">
+          <div className="yas-search-hero">
+            <span className="eyebrow">YAS / SEARCH</span>
+            <h1 className="yas-search-title">FIND YOUR FIT.</h1>
+            <p className="yas-search-sub">Search by product, category or SKU.</p>
+          </div>
+
+          <form className="yas-search-bar-form" action="/search" method="get" role="search">
+            <label htmlFor="yas-search-input" className="sr-only">
+              Search products, categories or SKU
+            </label>
+            <div className="yas-search-input-wrap">
+              <svg className="yas-search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input
+                id="yas-search-input"
+                name="q"
+                type="search"
+                defaultValue={query}
+                placeholder="Search products, categories or SKU"
+                autoComplete="off"
+              />
+              <button className="yas-search-btn" type="submit">
+                SEARCH
+              </button>
+            </div>
+          </form>
+
+          {(!hasQuery || !hasResults) && (
+            <div className="yas-search-suggestions">
+              <span className="suggestions-label">Popular Categories:</span>
+              <div className="suggestions-tags">
+                <Link href="/men">Men</Link>
+                <Link href="/women">Women</Link>
+                <Link href="/unisex">Unisex</Link>
+                <Link href="/oversized-t-shirts">Oversized T-Shirts</Link>
+                <Link href="/new-arrivals">New Arrivals</Link>
+                <Link href="/best-sellers">Best Sellers</Link>
+              </div>
+            </div>
+          )}
+
+          <div className="yas-search-meta">
+            {!hasQuery ? (
+              <span>Start typing to discover YAS products.</span>
+            ) : (
+              <span>
+                {searchProducts.length} {searchProducts.length === 1 ? "result" : "results"} for &ldquo;{query}&rdquo;
+              </span>
+            )}
+          </div>
+
+          {hasResults ? (
+            <ProductGrid products={searchProducts} />
+          ) : (
+            <div className="yas-search-empty" role="status">
+              {!hasQuery ? (
+                <>
+                  <h2>What are you looking for?</h2>
+                  <p>Search by product name, category or SKU.</p>
+                  <div className="empty-actions">
+                    <Link className="button dark" href="/shop">
+                      EXPLORE ALL PRODUCTS &rarr;
+                    </Link>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <h2>No matches found.</h2>
+                  <p>We couldn&apos;t find anything for &ldquo;{query}&rdquo;. Try a different search.</p>
+                  <div className="empty-actions">
+                    <Link className="button dark" href="/shop">
+                      EXPLORE ALL PRODUCTS &rarr;
+                    </Link>
+                    <Link className="button outline" href="/shop">
+                      Browse Clothing
+                    </Link>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </section>
+      );
+    }
+
     let p = await getStorefrontProducts();
     let emptyMessage = "There are no active products in this collection yet.";
 
@@ -215,33 +312,18 @@ export default async function ContentPage({
       p = await getBestSellerProducts();
       emptyMessage = "Best sellers will appear after verified sales or editorial selection.";
     }
-    const rawQuery = queryParams.q;
-    const query = (Array.isArray(rawQuery) ? rawQuery[0] : rawQuery || "").trim();
-    if (key === "search") {
-      p = query ? await searchStorefrontProducts(query) : [];
-      emptyMessage = query
-        ? `No active products match “${query}”. Try another title, category or SKU.`
-        : "Enter a product title, category or SKU to search the YAS catalogue.";
-    }
 
     return (
       <section className="section listing">
         <span className="eyebrow">YAS / INDIA</span>
         <h1>{title}</h1>
-        {key === "search" && (
-          <form className="catalog-search" action="/search" method="get" role="search">
-            <label htmlFor="catalog-search-input">Search the catalogue</label>
-            <div>
-              <input id="catalog-search-input" name="q" type="search" defaultValue={query} placeholder="Product, category or SKU" autoComplete="off" />
-              <button className="button dark" type="submit">Search</button>
-            </div>
-          </form>
-        )}
         <p>{p.length} statement styles · Premium 240 GSM cotton streetwear</p>
         <ProductGrid products={p} emptyMessage={emptyMessage} />
       </section>
     );
   }
+
+
 
   if (key === "checkout")
     return (
