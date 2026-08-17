@@ -13,7 +13,8 @@ const columns = [
   ["Collections", [["Tamil", "/search?q=tamil"], ["English", "/search?q=english"], ["Hindi", "/search?q=hindi"], ["Malayalam", "/search?q=malayalam"], ["Telugu", "/search?q=telugu"]]],
   ["Home & Living", [["Wall Art", "/search?q=wall+art"], ["Mugs & Drinkware", "/search?q=mugs+drinkware"]]],
 ] as const;
-const supportLinks = [["Contact", "/contact"], ["FAQ", "/faq"], ["Size Guide", "/size-guide"], ["Track Order", "/track-order"]] as const;
+const supportLinks = [["About Us", "/about"], ["Contact", "/contact"], ["FAQ", "/faq"], ["Size Guide", "/size-guide"], ["Track Order", "/track-order"]] as const;
+
 const legalLinks = [["Privacy Policy", "/privacy-policy"], ["Terms and Conditions", "/terms-conditions"], ["Shipping Policy", "/shipping-policy"], ["Return and Refund Policy", "/returns-refunds"], ["Cancellation Policy", "/cancellation-policy"]] as const;
 
 function InstagramIcon() { return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>; }

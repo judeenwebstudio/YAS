@@ -4,7 +4,9 @@ import { getBestSellerProducts, getNewArrivalProducts, getStorefrontProducts, ge
 import { ProductGrid } from "@/components/product-grid";
 import { CustomerOrderTracker } from "@/components/customer-order-tracker";
 import { StorefrontInfoPage, StorefrontInfoSection } from "@/components/storefront-info-page";
+import { AboutUsPage } from "@/components/about-us-page";
 import { getPublicSiteSettings } from "@/lib/site-settings";
+
 import { getPublicContactLinks } from "@/lib/public-contact";
 
 const labels: Record<string, string> = {
@@ -50,7 +52,7 @@ const seoDescriptions: Record<string, string> = {
   customize: "Send an enquiry for a custom YAS T-shirt design.",
   "new-arrivals": "Discover the newest active YAS streetwear releases.",
   "best-sellers": "Explore YAS products selected from verified sales or editorial merchandising.",
-  search: "Search the active YAS product catalogue.",
+  about: "Discover YAS, a premium Indian streetwear brand built around bold design, individuality, comfort, and the attitude to stand out.",
   contact: "Contact YAS customer support about products, sizing or an existing order.",
   faq: "Answers to common questions about YAS orders, delivery, sizing and payments.",
   "size-guide": "Compare YAS garment measurements and choose your preferred fit.",
@@ -60,6 +62,7 @@ const seoDescriptions: Record<string, string> = {
   "privacy-policy": "How YAS collects, uses and protects customer information.",
   "terms-conditions": "Terms that apply when browsing, purchasing from or using the YAS website.",
 };
+
 
 export async function generateMetadata({
   params,
@@ -195,8 +198,12 @@ export default async function ContentPage({
   const key = (await params).page?.join("/") ?? "shop";
   const queryParams = await searchParams;
   const title = labels[key] ?? "Page not found";
-  const publicSettings = key === "contact" ? await getPublicSiteSettings() : null;
+  const publicSettings = ["contact", "about"].includes(key) ? await getPublicSiteSettings() : null;
   const publicContact = publicSettings ? getPublicContactLinks(publicSettings) : null;
+
+  if (key === "about")
+    return <AboutUsPage settings={publicSettings} contact={publicContact} />;
+
 
   if (["shop", "men", "women", "unisex", "couples", "kids", "customize", "oversized-t-shirts", "new-arrivals", "best-sellers", "search"].includes(key)) {
     const rawQuery = queryParams.q;
