@@ -1,0 +1,6 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { requireAdminPermission } from "@/lib/admin";
+import { parseBannerInput } from "@/lib/banners";
+
+export async function POST(request:Request){try{const admin=await requireAdminPermission("banners.manage"),data=parseBannerInput(await request.json());const media=await db.mediaAsset.findMany({where:{id:{in:[data.desktopMediaId,data.mobileMediaId].filter(Boolean) as string[]},archived:false}});if(!media.some(m=>m.id===data.desktopMediaId))throw new Error("Select an available desktop image.");const banner=await db.$transaction(async tx=>{if(data.active&&data.placement==="HOMEPAGE_HERO")await tx.banner.updateMany({where:{placement:"HOMEPAGE_HERO",active:true},data:{active:false}});const row=await tx.banner.create({data});await tx.auditLog.create({data:{adminId:admin.id,action:"BANNER_CREATED",entity:"Banner",entityId:row.id,metadata:{placement:row.placement,active:row.active}}});if(row.active)await tx.auditLog.create({data:{adminId:admin.id,action:"BANNER_ACTIVATED",entity:"Banner",entityId:row.id}});return row});return NextResponse.json(banner,{status:201})}catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Unable to create banner."},{status:400})}}

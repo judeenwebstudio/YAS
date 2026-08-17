@@ -1,0 +1,2 @@
+import{SiteSettingsForm}from"@/components/admin/site-settings-form";import{requireAdmin}from"@/lib/admin";import{getPublicSiteSettings}from"@/lib/site-settings";
+export default async function AdminSettingsPage(){await requireAdmin();const settings=await getPublicSiteSettings();return <div className="admin-page"><div className="admin-top"><div><span className="eyebrow">ADMIN SETTINGS</span><h1>Site settings</h1><p>Manage non-secret public brand, support and contact values.</p></div></div><SiteSettingsForm settings={settings}/></div>}

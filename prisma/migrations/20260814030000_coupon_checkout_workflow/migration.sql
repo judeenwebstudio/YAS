@@ -1,0 +1,10 @@
+ALTER TABLE "Order" ADD COLUMN "couponCode" TEXT;
+ALTER TABLE "Coupon" ADD COLUMN "usedCount" INTEGER NOT NULL DEFAULT 0, ADD COLUMN "perCustomerLimit" INTEGER, ADD COLUMN "archived" BOOLEAN NOT NULL DEFAULT false, ADD COLUMN "updatedAt" TIMESTAMP(3) DEFAULT CURRENT_TIMESTAMP;
+CREATE TABLE "CouponRedemption" ("id" TEXT NOT NULL,"couponId" TEXT NOT NULL,"orderId" TEXT NOT NULL,"customerId" TEXT,"normalizedEmail" TEXT NOT NULL,"discountAmount" DECIMAL(10,2) NOT NULL,"redeemedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,CONSTRAINT "CouponRedemption_pkey" PRIMARY KEY ("id"));
+CREATE UNIQUE INDEX "CouponRedemption_orderId_key" ON "CouponRedemption"("orderId");
+CREATE INDEX "Coupon_active_archived_startsAt_endsAt_idx" ON "Coupon"("active","archived","startsAt","endsAt");
+CREATE INDEX "CouponRedemption_couponId_normalizedEmail_idx" ON "CouponRedemption"("couponId","normalizedEmail");
+CREATE INDEX "CouponRedemption_customerId_couponId_idx" ON "CouponRedemption"("customerId","couponId");
+ALTER TABLE "CouponRedemption" ADD CONSTRAINT "CouponRedemption_couponId_fkey" FOREIGN KEY ("couponId") REFERENCES "Coupon"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "CouponRedemption" ADD CONSTRAINT "CouponRedemption_orderId_fkey" FOREIGN KEY ("orderId") REFERENCES "Order"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "CouponRedemption" ADD CONSTRAINT "CouponRedemption_customerId_fkey" FOREIGN KEY ("customerId") REFERENCES "Customer"("id") ON DELETE SET NULL ON UPDATE CASCADE;

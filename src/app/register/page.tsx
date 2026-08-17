@@ -1,0 +1,7 @@
+import Link from "next/link";
+import { YasLogo } from "@/components/brand/yas-logo";
+
+export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const params = await searchParams;
+  return <section className="customer-auth"><form action="/api/auth/customer/register" method="post"><YasLogo size="admin"/><span className="eyebrow">JOIN YAS</span><h1>Create Account</h1>{params.error && <p className="form-error">Check your details. Passwords need 10 characters with uppercase, lowercase, and a number.</p>}<div className="auth-name-grid"><label>First Name<input name="firstName" autoComplete="given-name" required/></label><label>Last Name<input name="lastName" autoComplete="family-name" required/></label></div><label>Email<input name="email" type="email" autoComplete="email" required/></label><label>Mobile<input name="phone" autoComplete="tel" pattern="[6-9][0-9]{9}" required/></label><label>Password<input name="password" type="password" minLength={10} autoComplete="new-password" required/></label><label>Confirm Password<input name="confirmPassword" type="password" minLength={10} autoComplete="new-password" required/></label><label className="terms-check"><input name="terms" type="checkbox" required/> I agree to the <Link href="/terms-conditions">Terms</Link> &amp; <Link href="/privacy-policy">Privacy Policy</Link></label><button className="button dark">Create Account</button><p>Already registered? <Link href="/login">Sign In</Link></p></form></section>;
+}

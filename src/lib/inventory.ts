@@ -1,0 +1,8 @@
+import { db } from "@/lib/db";
+import { sanitizeText } from "@/lib/security";
+export const LOW_STOCK_THRESHOLD = 5;
+export const inventoryState = (stock:number) => stock<=0?"OUT_OF_STOCK":stock<=LOW_STOCK_THRESHOLD?"LOW_STOCK":"IN_STOCK";
+export async function adjustVariantStock(input:{variantId:string;adminId:string;delta:number;reason?:string}){
+ if(!Number.isSafeInteger(input.delta)||input.delta===0||Math.abs(input.delta)>100000)throw new Error("Adjustment must be a non-zero whole number.");
+ return db.$transaction(async tx=>{const variant=await tx.productVariant.findUnique({where:{id:input.variantId},select:{id:true,sku:true,stock:true,product:{select:{title:true}}}});if(!variant)throw new Error("Variant not found.");const resultingStock=variant.stock+input.delta;if(resultingStock<0)throw new Error("Stock cannot be reduced below zero.");const updated=await tx.productVariant.updateMany({where:{id:variant.id,stock:variant.stock},data:{stock:resultingStock,inStock:resultingStock>0,updatedAt:new Date()}});if(updated.count!==1)throw new Error("Stock changed concurrently. Please retry.");const reason=input.reason?sanitizeText(input.reason,250):null;const adjustment=await tx.inventoryAdjustment.create({data:{variantId:variant.id,adminId:input.adminId,productTitle:variant.product.title,variantSku:variant.sku,previousStock:variant.stock,delta:input.delta,resultingStock,reason}});await tx.auditLog.create({data:{adminId:input.adminId,action:"INVENTORY_ADJUSTED",entity:"ProductVariant",entityId:variant.id,metadata:{previousStock:variant.stock,delta:input.delta,resultingStock,reason}}});return adjustment;});
+}

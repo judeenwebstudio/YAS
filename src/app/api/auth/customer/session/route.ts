@@ -1,0 +1,2 @@
+import { NextResponse } from "next/server"; import { getCurrentCustomer } from "@/lib/customer-auth"; import { db } from "@/lib/db";
+export async function GET() { const customer = await getCurrentCustomer(); if(!customer)return NextResponse.json({ authenticated:false }); const wishlist=await db.wishlistItem.findMany({where:{customerId:customer.id},select:{productId:true}}); return NextResponse.json({ authenticated:true,firstName:customer.name.split(" ")[0],emailVerified:Boolean(customer.emailVerifiedAt),wishlistProductIds:wishlist.map(x=>x.productId) }); }

@@ -1,0 +1,5 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { requireAdminPermission } from "@/lib/admin";
+
+export async function PATCH(_:Request,{params}:{params:Promise<{id:string}>}){try{const admin=await requireAdminPermission("media.manage"),{id}=await params;const asset=await db.mediaAsset.findUnique({where:{id},include:{desktopBanners:{where:{active:true}},mobileBanners:{where:{active:true}}}});if(!asset)return NextResponse.json({error:"Media not found."},{status:404});if(asset.desktopBanners.length||asset.mobileBanners.length)return NextResponse.json({error:"Active banner media cannot be archived."},{status:409});const updated=await db.$transaction(async tx=>{const row=await tx.mediaAsset.update({where:{id},data:{archived:true,deletedAt:new Date()}});await tx.auditLog.create({data:{adminId:admin.id,action:"MEDIA_ARCHIVED",entity:"MediaAsset",entityId:id,metadata:{title:row.title}}});return row});return NextResponse.json(updated)}catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Unable to archive media."},{status:400})}}

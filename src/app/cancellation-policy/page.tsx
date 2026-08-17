@@ -1,0 +1,1 @@
+import{PublicPolicyPage,policyMetadata}from"@/components/public-policy-page";export const dynamic="force-dynamic";export const generateMetadata=()=>policyMetadata("cancellation-policy");export default function Page(){return <PublicPolicyPage slug="cancellation-policy"/>}
