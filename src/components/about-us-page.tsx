@@ -32,13 +32,14 @@ export function AboutUsPage({ settings, contact }: AboutUsPageProps) {
           <Image
             src="/branding/yas-official-logo.png"
             alt="YAS"
-            width={240}
-            height={96}
+            width={320}
+            height={128}
             className="yas-about-official-logo"
             priority
           />
         </div>
       </section>
+
 
       {/* 2. BRAND STORY SECTION */}
       <section className="yas-about-section yas-about-story">
