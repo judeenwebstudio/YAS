@@ -6,7 +6,9 @@ import { CustomerOrderTracker } from "@/components/customer-order-tracker";
 import { StorefrontInfoPage, StorefrontInfoSection } from "@/components/storefront-info-page";
 import { AboutUsPage } from "@/components/about-us-page";
 import { FaqPage } from "@/components/faq-page";
+import { SizeGuidePage } from "@/components/size-guide-page";
 import { getPublicSiteSettings } from "@/lib/site-settings";
+
 
 
 import { getPublicContactLinks } from "@/lib/public-contact";
@@ -58,7 +60,8 @@ const seoDescriptions: Record<string, string> = {
   about: "Discover YAS, a premium Indian streetwear brand built around bold design, individuality, comfort, and the attitude to stand out.",
   contact: "Contact YAS customer support about products, sizing or an existing order.",
   faq: "Find answers about YAS orders, shipping, delivery, returns, refunds, sizing, payments and made-to-order products.",
-  "size-guide": "Compare YAS garment measurements and choose your preferred fit.",
+  "size-guide": "Find your YAS fit with size guidance for streetwear, oversized T-shirts, hoodies and other apparel.",
+
 
   "shipping-policy": "How YAS processes, dispatches and delivers print-on-demand orders across India.",
   "returns-refunds": "Eligibility, timelines and review for YAS returns, replacements and refunds.",
@@ -202,7 +205,7 @@ export default async function ContentPage({
   const key = (await params).page?.join("/") ?? "shop";
   const queryParams = await searchParams;
   const title = labels[key] ?? "Page not found";
-  const publicSettings = ["contact", "about", "faq"].includes(key) ? await getPublicSiteSettings() : null;
+  const publicSettings = ["contact", "about", "faq", "size-guide"].includes(key) ? await getPublicSiteSettings() : null;
   const publicContact = publicSettings ? getPublicContactLinks(publicSettings) : null;
 
   if (key === "about")
@@ -210,6 +213,10 @@ export default async function ContentPage({
 
   if (key === "faq")
     return <FaqPage settings={publicSettings} contact={publicContact} />;
+
+  if (key === "size-guide")
+    return <SizeGuidePage settings={publicSettings} contact={publicContact} />;
+
 
 
 
@@ -404,33 +411,7 @@ export default async function ContentPage({
 
 
 
-  if (key === "size-guide")
-    return (
-      <StorefrontInfoPage
-        eyebrow="YAS / FIT GUIDE"
-        title={title}
-        description="Find your preferred YAS fit by comparing these garment measurements with a T-shirt you already own."
-        updated="Measurements are approximate and shown in inches"
-        className="size-guide-page"
-      >
-        <StorefrontInfoSection number="01" title="Oversized T-shirt measurements">
-          <div className="storefront-size-table-wrap">
-            <table className="storefront-size-table">
-              <thead><tr><th>Size</th><th>Chest</th><th>Length</th><th>Shoulder</th></tr></thead>
-              <tbody>
-                {[["XS", "40", "27", "19"], ["S", "42", "28", "20"], ["M", "44", "29", "21"], ["L", "46", "30", "22"], ["XL", "48", "31", "23"], ["XXL", "50", "32", "24"]].map((row) => (
-                  <tr key={row[0]}>{row.map((value) => <td key={value}>{value}</td>)}</tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </StorefrontInfoSection>
-        <StorefrontInfoSection number="02" title="How to measure">
-          <p>Lay a similar T-shirt flat. Measure chest from underarm to underarm and double it, length from shoulder to hem, and shoulder from seam to seam.</p>
-        </StorefrontInfoSection>
-        <p className="storefront-info-note">For a relaxed streetwear silhouette, choose your regular size. Size down for a closer fit.</p>
-      </StorefrontInfoPage>
-    );
+
 
   if (key === "contact")
     return (
