@@ -5,7 +5,9 @@ import { ProductGrid } from "@/components/product-grid";
 import { CustomerOrderTracker } from "@/components/customer-order-tracker";
 import { StorefrontInfoPage, StorefrontInfoSection } from "@/components/storefront-info-page";
 import { AboutUsPage } from "@/components/about-us-page";
+import { FaqPage } from "@/components/faq-page";
 import { getPublicSiteSettings } from "@/lib/site-settings";
+
 
 import { getPublicContactLinks } from "@/lib/public-contact";
 
@@ -33,8 +35,9 @@ const labels: Record<string, string> = {
   "track-order": "Track Order",
   about: "About YAS",
   contact: "Contact",
-  faq: "Frequently Asked Questions",
+  faq: "FAQ",
   "size-guide": "Size Guide",
+
   "shipping-policy": "Shipping Policy",
   "returns-refunds": "Return and Refund Policy",
   "cancellation-policy": "Cancellation Policy",
@@ -54,8 +57,9 @@ const seoDescriptions: Record<string, string> = {
   "best-sellers": "Explore YAS products selected from verified sales or editorial merchandising.",
   about: "Discover YAS, a premium Indian streetwear brand built around bold design, individuality, comfort, and the attitude to stand out.",
   contact: "Contact YAS customer support about products, sizing or an existing order.",
-  faq: "Answers to common questions about YAS orders, delivery, sizing and payments.",
+  faq: "Find answers about YAS orders, shipping, delivery, returns, refunds, sizing, payments and made-to-order products.",
   "size-guide": "Compare YAS garment measurements and choose your preferred fit.",
+
   "shipping-policy": "How YAS processes, dispatches and delivers print-on-demand orders across India.",
   "returns-refunds": "Eligibility, timelines and review for YAS returns, replacements and refunds.",
   "cancellation-policy": "When a YAS order can be cancelled before production begins.",
@@ -198,11 +202,15 @@ export default async function ContentPage({
   const key = (await params).page?.join("/") ?? "shop";
   const queryParams = await searchParams;
   const title = labels[key] ?? "Page not found";
-  const publicSettings = ["contact", "about"].includes(key) ? await getPublicSiteSettings() : null;
+  const publicSettings = ["contact", "about", "faq"].includes(key) ? await getPublicSiteSettings() : null;
   const publicContact = publicSettings ? getPublicContactLinks(publicSettings) : null;
 
   if (key === "about")
     return <AboutUsPage settings={publicSettings} contact={publicContact} />;
+
+  if (key === "faq")
+    return <FaqPage settings={publicSettings} contact={publicContact} />;
+
 
 
   if (["shop", "men", "women", "unisex", "couples", "kids", "customize", "oversized-t-shirts", "new-arrivals", "best-sellers", "search"].includes(key)) {
@@ -394,31 +402,7 @@ export default async function ContentPage({
       </StorefrontInfoPage>
     );
 
-  if (key === "faq")
-    return (
-      <StorefrontInfoPage
-        eyebrow="YAS / CUSTOMER CARE"
-        title={title}
-        description="Straight answers about ordering, delivery, sizing, payments and returns."
-        className="faq-page"
-      >
-        <div className="storefront-faq-list">
-          {[
-            ["When will my order arrive?", "Most orders arrive 5-10 business days after production."],
-            ["Do you offer COD?", "COD is available for eligible PIN codes and may include a fee."],
-            ["How do I choose a size?", "Use the product size guide and compare it with a T-shirt you own."],
-            ["How can I track my order?", "Use your YAS order number on the Track Order page for the latest fulfilment status."],
-            ["Can I change an order?", "Contact support immediately. Changes are not normally possible after production begins."],
-            ["Are colours exactly as shown?", "Small variations can occur between screens and print batches."],
-          ].map(([question, answer]) => (
-            <details key={question}>
-              <summary>{question}</summary>
-              <p>{answer}</p>
-            </details>
-          ))}
-        </div>
-      </StorefrontInfoPage>
-    );
+
 
   if (key === "size-guide")
     return (
