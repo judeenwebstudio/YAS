@@ -1,5 +1,11 @@
 import { db } from "@/lib/db";
-import type { NavigationPlacement, NavigationItemType } from "@prisma/client";
+import type { NavigationPlacement, NavigationItemType, NavigationItem } from "@prisma/client";
+
+export type NavItemWithChildren = NavigationItem & {
+  children: (NavigationItem & {
+    children: NavigationItem[];
+  })[];
+};
 
 export type NavLinkTuple = readonly [label: string, href: string];
 
@@ -193,11 +199,11 @@ export async function seedDefaultNavigation(options: { forceRepair?: boolean } =
   // If initial seed was completed in the past and forceRepair is false, exit early
   if (marker && !options.forceRepair) return;
 
-  const allExisting = await db.navigationItem.findMany();
+  const allExisting: NavigationItem[] = await db.navigationItem.findMany();
 
-  const findExisting = (label: string, parentId: string | null = null) =>
+  const findExisting = (label: string, parentId: string | null = null): NavigationItem | undefined =>
     allExisting.find(
-      (item) =>
+      (item: NavigationItem) =>
         item.label.trim().toLowerCase() === label.trim().toLowerCase() &&
         item.parentId === parentId
     );
@@ -448,17 +454,17 @@ export async function getStorefrontNavigation(): Promise<StorefrontNavItem[]> {
     });
 
     // Filter top-level items only (parentId is null)
-    const topLevel = rawItems.filter((i) => i.parentId === null);
+    const topLevel = (rawItems as NavItemWithChildren[]).filter((i: NavItemWithChildren) => i.parentId === null);
 
     if (topLevel.length === 0) {
       return FALLBACK_HEADER_ITEMS;
     }
 
-    return topLevel.map((item) => {
+    return topLevel.map((item: NavItemWithChildren): StorefrontNavItem => {
       if (item.type === "MEGA_MENU") {
         const sections: HeaderSection[] = item.children.map((group) => ({
           heading: group.groupLabel || group.label,
-          links: group.children.map((c) => [c.label, c.href || "#"] as NavLinkTuple),
+          links: group.children.map((c: NavigationItem) => [c.label, c.href || "#"] as NavLinkTuple),
         }));
 
         return {
@@ -473,7 +479,7 @@ export async function getStorefrontNavigation(): Promise<StorefrontNavItem[]> {
       }
 
       if (item.type === "DROPDOWN") {
-        const items: NavLinkTuple[] = item.children.map((c) => [c.label, c.href || "#"]);
+        const items: NavLinkTuple[] = item.children.map((c: NavigationItem) => [c.label, c.href || "#"]);
 
         return {
           id: item.id,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hasAdminPermission } from "@/lib/admin-rbac";
-import { isValidUrl, getStorefrontNavigation, seedDefaultNavigation } from "@/lib/navigation";
+import { isValidUrl, getStorefrontNavigation, seedDefaultNavigation, type StorefrontNavItem, type HeaderSection } from "@/lib/navigation";
 import { db } from "@/lib/db";
 
 describe("Admin Navigation & Storefront Header System", () => {
@@ -33,7 +33,7 @@ describe("Admin Navigation & Storefront Header System", () => {
     expect(Array.isArray(nav)).toBe(true);
     expect(nav.length).toBeGreaterThanOrEqual(6);
 
-    const labels = nav.map((i) => i.label);
+    const labels = nav.map((i: StorefrontNavItem) => i.label);
     expect(labels).toContain("HOME");
     expect(labels).toContain("CLOTHING");
     expect(labels).toContain("ACCESSORIES");
@@ -41,11 +41,11 @@ describe("Admin Navigation & Storefront Header System", () => {
     expect(labels).toContain("COLLECTIONS");
     expect(labels).toContain("HOME & LIVING");
 
-    const clothing = nav.find((i) => i.label === "CLOTHING");
+    const clothing = nav.find((i: StorefrontNavItem) => i.label === "CLOTHING");
     expect(clothing?.type).toBe("MEGA_MENU");
     expect(clothing?.sections).toBeDefined();
 
-    const sectionHeadings = clothing?.sections?.map((s) => s.heading) || [];
+    const sectionHeadings = clothing?.sections?.map((s: HeaderSection) => s.heading) || [];
     expect(sectionHeadings).toContain("Men");
     expect(sectionHeadings).toContain("Women");
     expect(sectionHeadings).toContain("Unisex");
