@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   Image as ImageIcon,
   LayoutDashboard,
+  Menu,
   Package,
   ScrollText,
   Settings,
@@ -23,6 +24,7 @@ const areas = [
   ["Products", "products", Package,"products.view"],
   ["Orders", "orders", ShoppingCart,"orders.view"],
   ["Customers", "customers", Users,"customers.view"],
+  ["Navigation", "navigation", Menu,"navigation.view"],
   ["Categories", "categories", Tags,"categories.manage"],
   ["Inventory", "inventory", Package,"inventory.view"],
   ["Coupons", "coupons", Tags,"coupons.view"],
@@ -34,6 +36,7 @@ const areas = [
   ["Admin users & roles", "admins", Shield,"admins.view"],
   ["Audit logs", "audit", ScrollText,"audit.view"],
 ] as const;
+
 
 export function AdminSidebarNav({role}:{role?:AdminRole}) {
   const pathname = usePathname();

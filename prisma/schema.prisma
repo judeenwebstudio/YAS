@@ -575,3 +575,38 @@ model ContactMessage {
   message   String
   createdAt DateTime @default(now())
 }
+
+enum NavigationPlacement {
+  HEADER
+  FOOTER
+  BOTH
+}
+
+enum NavigationItemType {
+  LINK
+  DROPDOWN
+  MEGA_MENU
+  GROUP_HEADING
+}
+
+model NavigationItem {
+  id           String              @id @default(cuid())
+  label        String
+  href         String?
+  parentId     String?
+  parent       NavigationItem?     @relation("NavigationHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children     NavigationItem[]    @relation("NavigationHierarchy")
+  type         NavigationItemType  @default(LINK)
+  placement    NavigationPlacement @default(HEADER)
+  groupLabel   String?
+  sortOrder    Int                 @default(0)
+  isActive     Boolean             @default(true)
+  openInNewTab Boolean             @default(false)
+  isArchived   Boolean             @default(false)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @default(now()) @updatedAt
+
+  @@index([placement, isActive, isArchived, sortOrder])
+  @@index([parentId])
+}
+

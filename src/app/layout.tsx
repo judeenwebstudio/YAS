@@ -5,6 +5,7 @@ import { AnnouncementBar, StorefrontWhatsApp } from "@/components/announcement-b
 import { BRAND } from "@/lib/brand";
 import { getSiteUrl } from "@/lib/site-url";
 import { getPublicSiteSettings } from "@/lib/site-settings";
+import { getStorefrontNavigation } from "@/lib/navigation";
 import "./globals.css";
 import "./footer.css";
 import "./account.css";
@@ -21,12 +22,16 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const siteSettings = await getPublicSiteSettings();
+  const [siteSettings, navItems] = await Promise.all([
+    getPublicSiteSettings(),
+    getStorefrontNavigation(),
+  ]);
+
   return (
     <html lang="en">
       <body>
         <AnnouncementBar />
-        <SiteHeader />
+        <SiteHeader navItems={navItems} />
         <main>{children}</main>
         <SiteFooter settings={siteSettings} />
         <StorefrontWhatsApp whatsappNumber={siteSettings.whatsappNumber} />
@@ -34,3 +39,4 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     </html>
   );
 }
+
