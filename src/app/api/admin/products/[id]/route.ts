@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { productSchema } from "@/lib/validators";
@@ -126,6 +127,7 @@ export async function PUT(
       return updated;
     });
 
+    revalidatePath("/", "layout");
     return NextResponse.json(updatedProduct);
   } catch (error) {
     return NextResponse.json(
@@ -144,6 +146,7 @@ export async function DELETE(
     const { id } = await params;
 
     const result = await safeDeleteOrArchiveProduct(id, session.adminId);
+    revalidatePath("/", "layout");
     return NextResponse.json(result.data, { status: result.status });
   } catch (error) {
     console.error("[Admin Delete Product Error]", error);

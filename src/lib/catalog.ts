@@ -1,5 +1,48 @@
 import { db } from "@/lib/db";
 
+export interface ProductPricing {
+  regularPrice: number;
+  salePrice: number | null;
+  effectivePrice: number;
+  hasDiscount: boolean;
+  discountPercent: number;
+  formattedRegularPrice: string;
+  formattedEffectivePrice: string;
+}
+
+export function resolveProductPricing(
+  regularPriceInput: number | string | { toString(): string } | null | undefined,
+  salePriceInput?: number | string | { toString(): string } | null | undefined
+): ProductPricing {
+  const regularPrice = Math.max(0, Number(regularPriceInput?.toString() ?? 0));
+  const rawSale = salePriceInput !== undefined && salePriceInput !== null && salePriceInput !== ""
+    ? Number(salePriceInput.toString())
+    : null;
+
+  const hasDiscount = Boolean(
+    rawSale !== null &&
+    !isNaN(rawSale) &&
+    rawSale > 0 &&
+    rawSale < regularPrice
+  );
+
+  const salePrice = hasDiscount ? (rawSale as number) : null;
+  const effectivePrice = salePrice ?? regularPrice;
+  const discountPercent = hasDiscount
+    ? Math.round(((regularPrice - salePrice!) / regularPrice) * 100)
+    : 0;
+
+  return {
+    regularPrice,
+    salePrice,
+    effectivePrice,
+    hasDiscount,
+    discountPercent,
+    formattedRegularPrice: inr(regularPrice),
+    formattedEffectivePrice: inr(effectivePrice),
+  };
+}
+
 export type DemoProduct = {
   id: string;
   title: string;
@@ -7,6 +50,9 @@ export type DemoProduct = {
   sku: string;
   price: number;
   salePrice?: number;
+  effectivePrice: number;
+  hasDiscount: boolean;
+  discountPercent: number;
   category: "men" | "women" | "oversized" | string;
   description: string;
   featured?: boolean;
@@ -49,13 +95,18 @@ export async function getStorefrontProducts(): Promise<DemoProduct[]> {
       const allImgs =
         p.images.length > 0 ? p.images.map((img) => img.url) : [primaryImg];
 
+      const pricing = resolveProductPricing(p.price, p.salePrice);
+
       return {
         id: p.id,
         title: p.title,
         slug: p.slug,
         sku: p.sku,
-        price: Number(p.price),
-        salePrice: p.salePrice ? Number(p.salePrice) : undefined,
+        price: pricing.regularPrice,
+        salePrice: pricing.salePrice ?? undefined,
+        effectivePrice: pricing.effectivePrice,
+        hasDiscount: pricing.hasDiscount,
+        discountPercent: pricing.discountPercent,
         category: p.category?.slug || "uncategorized",
         description: p.description,
         featured: p.featured,
@@ -101,13 +152,18 @@ export async function getStorefrontProductBySlug(slug: string): Promise<DemoProd
     const allImgs =
       p.images.length > 0 ? p.images.map((img) => img.url) : [primaryImg];
 
+    const pricing = resolveProductPricing(p.price, p.salePrice);
+
     return {
       id: p.id,
       title: p.title,
       slug: p.slug,
       sku: p.sku,
-      price: Number(p.price),
-      salePrice: p.salePrice ? Number(p.salePrice) : undefined,
+      price: pricing.regularPrice,
+      salePrice: pricing.salePrice ?? undefined,
+      effectivePrice: pricing.effectivePrice,
+      hasDiscount: pricing.hasDiscount,
+      discountPercent: pricing.discountPercent,
       category: p.category?.slug || "uncategorized",
       description: p.description,
       featured: p.featured,

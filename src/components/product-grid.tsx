@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Heart } from "lucide-react";
-import { DemoProduct, inr } from "@/lib/catalog";
+import { DemoProduct, inr, resolveProductPricing } from "@/lib/catalog";
 
 export function ProductGrid({ products, emptyMessage = "No products found." }: { products: DemoProduct[]; emptyMessage?: string }) {
   const [wishlist, setWishlist] = useState<Record<string, boolean>>({});
@@ -40,10 +40,7 @@ export function ProductGrid({ products, emptyMessage = "No products found." }: {
     <div className="product-grid">
       {products.map((p) => {
         const isWishlisted = !!wishlist[p.id];
-        const currentPrice = p.salePrice ?? p.price;
-        const discountPercent = p.salePrice
-          ? Math.round(((p.price - p.salePrice) / p.price) * 100)
-          : 0;
+        const pricing = resolveProductPricing(p.price, p.salePrice);
 
         const displayImage = failedImages[p.id] || !p.image
           ? "/products/product-1.svg"
@@ -102,11 +99,11 @@ export function ProductGrid({ products, emptyMessage = "No products found." }: {
               </div>
 
               <div className="product-card-price">
-                <strong className="current-price">{inr(currentPrice)}</strong>
-                {p.salePrice && (
+                <strong className="current-price">{pricing.formattedEffectivePrice}</strong>
+                {pricing.hasDiscount && (
                   <>
-                    <del className="original-price">{inr(p.price)}</del>
-                    <span className="discount-badge">{discountPercent}% OFF</span>
+                    <del className="original-price">{pricing.formattedRegularPrice}</del>
+                    <span className="discount-badge">{pricing.discountPercent}% OFF</span>
                   </>
                 )}
               </div>

@@ -8,6 +8,7 @@ import { rateLimit, sanitizeText } from "@/lib/security";
 import { sendOrderConfirmation } from "@/lib/email";
 import { getCustomerSession } from "@/lib/customer-auth";
 import { validateCouponForCheckout } from "@/lib/coupons";
+import { resolveProductPricing } from "@/lib/catalog";
 
 function success(order: { orderNumber: string; total: unknown; confirmationToken: string | null }, reused = false) {
   return NextResponse.json({
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
       if (!variant || !variant.inStock) throw new Error("The selected product variant is unavailable");
       if (variant.stock < parsed.data.quantity) throw new Error("The requested quantity is out of stock");
 
-      const unitPrice = Number(variant.product.salePrice ?? variant.product.price);
+      const unitPrice = resolveProductPricing(variant.product.price, variant.product.salePrice).effectivePrice;
       const subtotal = unitPrice * parsed.data.quantity;
       const shippingRule = calculateShipping({ subtotal, pinCode: parsed.data.pinCode });
       const appliedCoupon = await validateCouponForCheckout(tx, { code: parsed.data.couponCode, subtotal, email: parsed.data.email, customerId: customer?.id });

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getStorefrontProductBySlug, getStorefrontProducts, inr } from "@/lib/catalog";
+import { getStorefrontProductBySlug, getStorefrontProducts, inr, resolveProductPricing } from "@/lib/catalog";
 import { ProductGrid } from "@/components/product-grid";
 import { ProductActions } from "@/components/product-actions";
 import { ProductGallery } from "@/components/product-gallery";
@@ -28,6 +28,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const p = await getStorefrontProductBySlug(slug);
   if (!p) notFound();
 
+  const pricing = resolveProductPricing(p.price, p.salePrice);
   const galleryImages = p.images && p.images.length > 0 ? p.images : [p.image];
   const relatedProducts = (await getStorefrontProducts()).filter((product) => product.id !== p.id).slice(0, 4);
 
@@ -42,7 +43,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     offers: {
       "@type": "Offer",
       priceCurrency: "INR",
-      price: p.salePrice ?? p.price,
+      price: pricing.effectivePrice,
       availability: "https://schema.org/InStock",
     },
   };
@@ -61,16 +62,16 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         <div className="product-copy">
           <span className="eyebrow">YAS ORIGINAL · {p.category}</span>
           <h1>{p.title}</h1>
-          {p.salePrice && (
+          {pricing.hasDiscount && (
             <span className="product-detail-discount">
-              {Math.round(((p.price - p.salePrice) / p.price) * 100)}% OFF
+              {pricing.discountPercent}% OFF
             </span>
           )}
           <ProductActions
             productId={p.id}
             title={p.title}
-            price={p.price}
-            salePrice={p.salePrice}
+            price={pricing.regularPrice}
+            salePrice={pricing.salePrice}
             variants={p.variants ?? []}
           />
           <p className="product-description">Inclusive of all taxes. {p.description}</p>

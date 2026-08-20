@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin";
 import { productSchema } from "@/lib/validators";
@@ -179,6 +180,7 @@ export async function POST(request: Request) {
       return newProduct;
     });
 
+    revalidatePath("/", "layout");
     return NextResponse.json(createdProduct, { status: 201 });
   } catch (error) {
     return NextResponse.json(

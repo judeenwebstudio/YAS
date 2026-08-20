@@ -1,4 +1,5 @@
 import { db } from "@/lib/db";
+import { resolveProductPricing } from "@/lib/catalog";
 
 export async function getDirectCheckoutProduct(productId: string, variantId: string) {
   const variant = await db.productVariant.findFirst({
@@ -25,7 +26,7 @@ export async function getDirectCheckoutProduct(productId: string, variantId: str
     size: variant.size,
     colour: variant.colour,
     stock: variant.stock,
-    unitPrice: Number(variant.product.salePrice ?? variant.product.price),
+    unitPrice: resolveProductPricing(variant.product.price, variant.product.salePrice).effectivePrice,
     gstRate: Number(variant.product.gstRate),
   };
 }

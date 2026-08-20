@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/admin";
 import { hasAdminPermission } from "@/lib/admin-rbac";
 import {
@@ -50,11 +51,13 @@ export async function POST(request: Request) {
 
     if (action === "archive") {
       const result = await safeBulkArchiveProducts(validIds, session.adminId);
+      revalidatePath("/", "layout");
       return NextResponse.json(result);
     }
 
     if (action === "delete") {
       const result = await safeBulkDeleteProducts(validIds, session.adminId);
+      revalidatePath("/", "layout");
       return NextResponse.json(result);
     }
 

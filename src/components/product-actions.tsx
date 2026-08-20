@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Minus, Plus, Zap, Heart } from "lucide-react";
-import { inr } from "@/lib/catalog";
+import { inr, resolveProductPricing } from "@/lib/catalog";
 
 interface Variant {
   id: string;
@@ -33,6 +33,8 @@ export function ProductActions({
   const [quantity, setQuantity] = useState(1);
   const [selectionError, setSelectionError] = useState("");
 
+  const pricing = resolveProductPricing(price, salePrice);
+
   const buyNow = () => {
     if (!selectedVariant || selectedVariant.stock < quantity) {
       setSelectionError("Select an available size and colour before continuing.");
@@ -53,10 +55,10 @@ export function ProductActions({
     <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: "12px" }}>
         <span style={{ fontSize: "24px", fontWeight: 700 }}>
-          {inr(salePrice ?? price)}
+          {pricing.formattedEffectivePrice}
         </span>
-        {salePrice && (
-          <del style={{ color: "#94a3b8", fontSize: "16px" }}>{inr(price)}</del>
+        {pricing.hasDiscount && (
+          <del style={{ color: "#94a3b8", fontSize: "16px" }}>{pricing.formattedRegularPrice}</del>
         )}
       </div>
 
