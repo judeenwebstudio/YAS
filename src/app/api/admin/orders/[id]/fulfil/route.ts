@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
-import { submitOrderToFulfilment } from "@/lib/fulfilment";
+import { dispatchOrderFulfilment } from "@/lib/fulfilment-router";
 
 export async function POST(
   _: Request,
@@ -9,7 +9,7 @@ export async function POST(
   try {
     const session = await requireAdmin();
     const { id } = await params;
-    const result = await submitOrderToFulfilment(id, session.adminId);
+    const result = await dispatchOrderFulfilment(id, session.adminId);
     return NextResponse.json(result, { status: result.success ? 200 : result.status === "INELIGIBLE" ? 409 : 400 });
   } catch (error) {
     return NextResponse.json(

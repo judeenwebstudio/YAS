@@ -31,8 +31,11 @@ interface ProductFormProps {
     fabric?: string;
     printMethod?: string;
     careInstructions?: string;
+    fulfillmentProvider?: "QIKINK" | "GETPRINTX" | "MANUAL";
     qikinkProductId?: string | null;
     qikinkDesignSku?: string | null;
+    getprintxProductId?: string | null;
+    getprintxDesignSku?: string | null;
     images?: Array<{
       id: string;
       url: string;
@@ -69,7 +72,10 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
   const [newArrival, setNewArrival] = useState(initialData?.newArrival ?? false);
   const [bestSeller, setBestSeller] = useState(initialData?.bestSeller ?? false);
 
-  // Structured Qikink & Print Specs
+  // Fulfilment Provider & Print Specs
+  const [fulfillmentProvider, setFulfillmentProvider] = useState<"QIKINK" | "GETPRINTX" | "MANUAL">(
+    initialData?.fulfillmentProvider ?? "QIKINK"
+  );
   const [fabric, setFabric] = useState(initialData?.fabric ?? "100% Combed Cotton");
   const [printMethod, setPrintMethod] = useState(initialData?.printMethod ?? "DTF Print");
   const [careInstructions, setCareInstructions] = useState(
@@ -77,6 +83,8 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
   );
   const qikinkProductId = initialData?.qikinkProductId ?? "";
   const qikinkDesignSku = initialData?.qikinkDesignSku ?? "";
+  const [getprintxProductId, setGetprintxProductId] = useState(initialData?.getprintxProductId ?? "");
+  const [getprintxDesignSku, setGetprintxDesignSku] = useState(initialData?.getprintxDesignSku ?? "");
 
   const [images, setImages] = useState<UploadedImage[]>(
     initialData?.images?.map((img) => ({
@@ -138,6 +146,9 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
         featured,
         newArrival,
         bestSeller,
+        fulfillmentProvider,
+        getprintxProductId: getprintxProductId.trim() || undefined,
+        getprintxDesignSku: getprintxDesignSku.trim() || undefined,
         fabric,
         printMethod,
         careInstructions,
@@ -345,11 +356,26 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
             </div>
           </div>
 
-          {/* Card 4: Qikink Integration & Print Specifications */}
+          {/* Card 4: Fulfilment Provider & Print Specifications */}
           <div className="form-card">
             <h3 className="card-title" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <Layers className="icon-sm" style={{ color: "#2563eb" }} /> Qikink & Print Specifications
+              <Layers className="icon-sm" style={{ color: "#2563eb" }} /> Fulfilment Provider & Print Specifications
             </h3>
+
+            <div className="input-group" style={{ marginBottom: "20px" }}>
+              <label htmlFor="prod-fulfillment-provider" style={{ fontWeight: 600, color: "#1e293b" }}>Fulfilment Provider</label>
+              <select
+                id="prod-fulfillment-provider"
+                value={fulfillmentProvider}
+                onChange={(e) => setFulfillmentProvider(e.target.value as "QIKINK" | "GETPRINTX" | "MANUAL")}
+                className="admin-select"
+                style={{ padding: "10px 14px", fontSize: "14px", borderRadius: "8px", border: "1px solid #cbd5e1", width: "100%" }}
+              >
+                <option value="QIKINK">Qikink (POD Auto-Fulfilment)</option>
+                <option value="GETPRINTX">GetPrintX (POD Alternate Provider)</option>
+                <option value="MANUAL">Manual / In-House Fulfilment</option>
+              </select>
+            </div>
 
             <div className="input-row">
               <div className="input-group">
@@ -375,29 +401,59 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
               </div>
             </div>
 
-            <div className="input-row">
-              <div className="input-group">
-                <label htmlFor="prod-qikink-id">Qikink Product ID</label>
-                <input
-                  id="prod-qikink-id"
-                  type="text"
-                  value={qikinkProductId || "Not Mapped"}
-                  disabled
-                  style={{ background: "#f8fafc", color: "#64748b", cursor: "not-allowed" }}
-                />
-              </div>
+            {fulfillmentProvider === "QIKINK" && (
+              <div className="input-row">
+                <div className="input-group">
+                  <label htmlFor="prod-qikink-id">Qikink Product ID</label>
+                  <input
+                    id="prod-qikink-id"
+                    type="text"
+                    value={qikinkProductId || "Not Mapped"}
+                    disabled
+                    style={{ background: "#f8fafc", color: "#64748b", cursor: "not-allowed" }}
+                  />
+                </div>
 
-              <div className="input-group">
-                <label htmlFor="prod-design-sku">Design SKU</label>
-                <input
-                  id="prod-design-sku"
-                  type="text"
-                  value={qikinkDesignSku || "Not Mapped"}
-                  disabled
-                  style={{ background: "#f8fafc", color: "#64748b", cursor: "not-allowed" }}
-                />
+                <div className="input-group">
+                  <label htmlFor="prod-design-sku">Design SKU</label>
+                  <input
+                    id="prod-design-sku"
+                    type="text"
+                    value={qikinkDesignSku || "Not Mapped"}
+                    disabled
+                    style={{ background: "#f8fafc", color: "#64748b", cursor: "not-allowed" }}
+                  />
+                </div>
               </div>
-            </div>
+            )}
+
+            {fulfillmentProvider === "GETPRINTX" && (
+              <div className="input-row">
+                <div className="input-group">
+                  <label htmlFor="prod-getprintx-id">GetPrintX Product ID</label>
+                  <input
+                    id="prod-getprintx-id"
+                    type="text"
+                    value={getprintxProductId}
+                    onChange={(e) => setGetprintxProductId(e.target.value)}
+                    placeholder="e.g. GPX-PROD-102"
+                    style={{ background: "#fff" }}
+                  />
+                </div>
+
+                <div className="input-group">
+                  <label htmlFor="prod-getprintx-design">GetPrintX Design SKU</label>
+                  <input
+                    id="prod-getprintx-design"
+                    type="text"
+                    value={getprintxDesignSku}
+                    onChange={(e) => setGetprintxDesignSku(e.target.value)}
+                    placeholder="e.g. GPX-DSGN-OVR"
+                    style={{ background: "#fff" }}
+                  />
+                </div>
+              </div>
+            )}
 
             <div className="input-group">
               <label htmlFor="prod-care">Care Instructions</label>

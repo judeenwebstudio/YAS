@@ -15,6 +15,7 @@ interface ProductItem {
   price: number | string;
   salePrice?: number | string | null;
   status: string;
+  fulfillmentProvider?: string;
   category?: { name: string } | null;
   images: Array<{
     id: string;

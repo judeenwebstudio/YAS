@@ -65,6 +65,9 @@ export async function PUT(
       salePrice: raw.salePrice ? Number(raw.salePrice) : undefined,
       gstRate: Number(raw.gstRate ?? 5),
       categoryId: raw.categoryId ?? existingProduct.categoryId,
+      fulfillmentProvider: raw.fulfillmentProvider || existingProduct.fulfillmentProvider || "QIKINK",
+      getprintxProductId: typeof raw.getprintxProductId === "string" ? raw.getprintxProductId.trim() || null : existingProduct.getprintxProductId,
+      getprintxDesignSku: typeof raw.getprintxDesignSku === "string" ? raw.getprintxDesignSku.trim() || null : existingProduct.getprintxDesignSku,
     });
 
     if (!parsed.success) {
@@ -100,6 +103,8 @@ export async function PUT(
         where: { id },
         data: {
           ...parsed.data,
+          getprintxProductId: typeof raw.getprintxProductId === "string" ? raw.getprintxProductId.trim() || null : existingProduct.getprintxProductId,
+          getprintxDesignSku: typeof raw.getprintxDesignSku === "string" ? raw.getprintxDesignSku.trim() || null : existingProduct.getprintxDesignSku,
           fabric: typeof raw.fabric === "string" ? raw.fabric : existingProduct.fabric,
           printMethod: typeof raw.printMethod === "string" ? raw.printMethod : existingProduct.printMethod,
           careInstructions: typeof raw.careInstructions === "string" ? raw.careInstructions : existingProduct.careInstructions,

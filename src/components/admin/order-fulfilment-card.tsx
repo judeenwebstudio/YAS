@@ -9,11 +9,13 @@ interface OrderItemInfo {
   title: string;
   sku: string;
   qikinkSku?: string | null;
+  getprintxSku?: string | null;
   quantity: number;
 }
 
 interface FulfilmentRecordInfo {
   id: string;
+  provider?: string | null;
   externalOrderId?: string | null;
   status: string;
   rawProviderStatus?: string | null;
@@ -56,15 +58,30 @@ export function OrderFulfilmentCard({
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [changingProvider, setChangingProvider] = useState(false);
   const [record, setRecord] = useState<FulfilmentRecordInfo | null | undefined>(initialRecord);
   const [shipment, setShipment] = useState<ShipmentInfo | null | undefined>(initialShipment);
+  const [selectedProvider, setSelectedProvider] = useState<"QIKINK" | "GETPRINTX" | "MANUAL">(
+    (initialRecord?.provider as "QIKINK" | "GETPRINTX" | "MANUAL") || "QIKINK"
+  );
   const [error, setError] = useState<string | null>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
-  useEffect(() => { setRecord(initialRecord); }, [initialRecord]);
+
+  useEffect(() => {
+    setRecord(initialRecord);
+    if (initialRecord?.provider) {
+      setSelectedProvider(initialRecord.provider as "QIKINK" | "GETPRINTX" | "MANUAL");
+    }
+  }, [initialRecord]);
   useEffect(() => { setShipment(initialShipment); }, [initialShipment]);
 
-  const missingSkuItems = items.filter((i) => !i.qikinkSku);
-  const allSkusMapped = missingSkuItems.length === 0;
+  const activeProvider = record?.provider || selectedProvider;
+  const isQikink = activeProvider === "QIKINK";
+  const isGetPrintX = activeProvider === "GETPRINTX";
+  const isManual = activeProvider === "MANUAL";
+
+  const missingSkuItems = items.filter((i) => (isGetPrintX ? !i.getprintxSku : isQikink ? !i.qikinkSku : false));
+  const allSkusMapped = isManual || missingSkuItems.length === 0;
 
   let isEligible = true;
   let eligibilityReason = "";
@@ -75,8 +92,8 @@ export function OrderFulfilmentCard({
   } else if (record?.externalOrderId || ["QUEUED", "SUBMITTED", "PROCESSING", "IN_PRODUCTION", "READY_TO_SHIP", "SHIPPED", "IN_TRANSIT", "DELIVERED"].includes(record?.status ?? "")) {
     isEligible = false;
     eligibilityReason = record?.externalOrderId
-      ? `Already submitted (Qikink Order ID: ${record.externalOrderId}).`
-      : "Qikink submission is already active.";
+      ? `Already submitted (${activeProvider} Order ID: ${record.externalOrderId}).`
+      : `${activeProvider} submission is already active.`;
   } else if (paymentMethod === "COD") {
     if (codStatus === "REJECTED") {
       isEligible = false;
@@ -89,6 +106,33 @@ export function OrderFulfilmentCard({
     isEligible = false;
     eligibilityReason = "Prepaid order payment is not verified.";
   }
+
+  const handleChangeProvider = async (newProvider: "QIKINK" | "GETPRINTX" | "MANUAL") => {
+    setChangingProvider(true);
+    setError(null);
+    setSyncMessage(null);
+
+    try {
+      const res = await fetch(`/api/admin/orders/${orderId}/provider`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ provider: newProvider }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "Failed to change provider.");
+      }
+
+      setSelectedProvider(newProvider);
+      setSyncMessage(`Fulfilment provider changed to ${newProvider}.`);
+      router.refresh();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Provider change failed.");
+    } finally {
+      setChangingProvider(false);
+    }
+  };
 
   const handleSubmit = async () => {
     setSubmitting(true);
@@ -106,7 +150,7 @@ export function OrderFulfilmentCard({
         throw new Error(data.error || "Fulfilment submission failed.");
       }
 
-      setSyncMessage(data.externalOrderId ? `Submitted as Qikink order ${data.externalOrderId}.` : "Submission accepted.");
+      setSyncMessage(data.externalOrderId ? `Submitted as ${data.provider} order ${data.externalOrderId}.` : `${data.provider || activeProvider} fulfilment processed.`);
       router.refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Submission failed.");
@@ -116,6 +160,7 @@ export function OrderFulfilmentCard({
   };
 
   const handleSync = async () => {
+    if (!isQikink) return;
     setSyncing(true);
     setError(null);
     setSyncMessage(null);
@@ -128,7 +173,7 @@ export function OrderFulfilmentCard({
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        throw new Error(data.error || "Failed to sync status from Qikink.");
+        throw new Error(data.error || "Failed to sync status.");
       }
 
       setRecord((prev) =>
@@ -164,51 +209,71 @@ export function OrderFulfilmentCard({
 
   return (
     <div className="form-card" style={{ marginTop: "20px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" }}>
         <h3 className="card-title" style={{ margin: 0, border: "none", padding: 0 }}>
           <Truck className="icon-sm" style={{ display: "inline", marginRight: "8px" }} />
-          Qikink {providerMode === "live" ? "Live" : providerMode === "sandbox" ? "Sandbox" : "Mock"} Fulfilment
+          {activeProvider} {isQikink ? `(${providerMode})` : ""} Fulfilment
         </h3>
-        <span className={`status-pill ${status.toLowerCase()}`}>
-          {status}
-        </span>
-      </div>
 
-      {/* SKU Mapping Status */}
-      <div style={{ marginTop: "12px", background: "#f8fafc", padding: "14px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-        <h4 style={{ margin: "0 0 8px 0", fontSize: "13px", fontWeight: 700, color: "#334155" }}>
-          My Products Store SKU Status ({items.length - missingSkuItems.length}/{items.length} Verified)
-        </h4>
-        <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-          {items.map((item) => (
-            <div key={item.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "12px" }}>
-              <span>
-                <strong>{item.title}</strong> <code>({item.sku})</code> × {item.quantity}
-              </span>
-              {item.qikinkSku ? (
-                <span style={{ color: "#166534", fontWeight: 700, display: "flex", alignItems: "center", gap: "4px" }}>
-                  <CheckCircle2 className="icon-xs" /> <code>{item.qikinkSku}</code>
-                </span>
-              ) : (
-                <span style={{ color: "#dc2626", fontWeight: 700, display: "flex", alignItems: "center", gap: "4px" }}>
-                  <AlertCircle className="icon-xs" /> Missing verified Store SKU
-                </span>
-              )}
-            </div>
-          ))}
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          {!record?.externalOrderId && (
+            <select
+              value={activeProvider}
+              disabled={changingProvider || submitting}
+              onChange={(e) => handleChangeProvider(e.target.value as "QIKINK" | "GETPRINTX" | "MANUAL")}
+              style={{ fontSize: "12px", padding: "4px 8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+            >
+              <option value="QIKINK">Qikink</option>
+              <option value="GETPRINTX">GetPrintX</option>
+              <option value="MANUAL">Manual</option>
+            </select>
+          )}
+          <span className={`status-pill ${status.toLowerCase()}`}>
+            {status}
+          </span>
         </div>
       </div>
 
+      {/* SKU Mapping Status */}
+      {!isManual && (
+        <div style={{ marginTop: "12px", background: "#f8fafc", padding: "14px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+          <h4 style={{ margin: "0 0 8px 0", fontSize: "13px", fontWeight: 700, color: "#334155" }}>
+            {activeProvider} Store SKU Status ({items.length - missingSkuItems.length}/{items.length} Verified)
+          </h4>
+          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+            {items.map((item) => {
+              const mappedSku = isGetPrintX ? item.getprintxSku : item.qikinkSku;
+              return (
+                <div key={item.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "12px" }}>
+                  <span>
+                    <strong>{item.title}</strong> <code>({item.sku})</code> × {item.quantity}
+                  </span>
+                  {mappedSku ? (
+                    <span style={{ color: "#166534", fontWeight: 700, display: "flex", alignItems: "center", gap: "4px" }}>
+                      <CheckCircle2 className="icon-xs" /> <code>{mappedSku}</code>
+                    </span>
+                  ) : (
+                    <span style={{ color: "#dc2626", fontWeight: 700, display: "flex", alignItems: "center", gap: "4px" }}>
+                      <AlertCircle className="icon-xs" /> Missing verified {activeProvider} Store SKU
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Fulfilment Record Summary */}
       {record?.externalOrderId && (
-        <div className="uploader-alert" style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#166534", flexDirection: "column", alignItems: "flex-start", gap: "8px" }}>
+        <div className="uploader-alert" style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", color: "#166534", flexDirection: "column", alignItems: "flex-start", gap: "8px", marginTop: "12px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <CheckCircle2 className="icon-sm" />
-            <strong>Submitted to Qikink (ID: {record.externalOrderId})</strong>
+            <strong>Submitted to {activeProvider} (ID: {record.externalOrderId})</strong>
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "8px", width: "100%", fontSize: "12px" }}>
-            <div>Provider: <b>Qikink</b></div>
+            <div>Provider: <b>{record.provider || activeProvider}</b></div>
             <div>Raw Status: <b>{record.rawProviderStatus || "Submitted"}</b></div>
             <div>Mapped Status: <b>{record.status}</b></div>
             <div>Last Synced: <b>{record.lastSyncAt ? new Date(record.lastSyncAt).toLocaleString() : "Never"}</b></div>
@@ -233,17 +298,19 @@ export function OrderFulfilmentCard({
             </div>
           )}
 
-          <div style={{ marginTop: "4px" }}>
-            <button
-              type="button"
-              className="button dark"
-              style={{ fontSize: "12px", padding: "6px 12px" }}
-              disabled={syncing}
-              onClick={handleSync}
-            >
-              {syncing ? <Loader2 className="spinner" /> : <RefreshCw className="icon-xs" />} Sync Qikink Status
-            </button>
-          </div>
+          {isQikink && (
+            <div style={{ marginTop: "4px" }}>
+              <button
+                type="button"
+                className="button dark"
+                style={{ fontSize: "12px", padding: "6px 12px" }}
+                disabled={syncing}
+                onClick={handleSync}
+              >
+                {syncing ? <Loader2 className="spinner" /> : <RefreshCw className="icon-xs" />} Sync Qikink Status
+              </button>
+            </div>
+          )}
         </div>
       )}
 
@@ -254,10 +321,10 @@ export function OrderFulfilmentCard({
       )}
 
       {(error || record?.lastError) && (
-        <div className="uploader-alert error-alert">
+        <div className="uploader-alert error-alert" style={{ marginTop: "12px" }}>
           <AlertCircle className="icon-sm" />
           <div>
-            <strong>Fulfilment Error Details</strong>
+            <strong>Fulfilment Error Details ({activeProvider})</strong>
             <p style={{ margin: "2px 0 0 0", fontSize: "12px" }}>{error || record?.lastError}</p>
           </div>
         </div>
@@ -265,7 +332,7 @@ export function OrderFulfilmentCard({
 
       {/* Submit Action */}
       {!record?.externalOrderId && (
-        <div style={{ marginTop: "8px" }}>
+        <div style={{ marginTop: "12px" }}>
           <button
             type="button"
             className="button dark"
@@ -274,11 +341,11 @@ export function OrderFulfilmentCard({
           >
             {submitting ? (
               <>
-                <Loader2 className="spinner" /> Submitting to Qikink...
+                <Loader2 className="spinner" /> Submitting to {activeProvider}...
               </>
             ) : (
               <>
-                <ArrowUpRight className="icon-sm" /> {record?.status === "FAILED" ? "Retry Qikink Submission" : "Send to Qikink"}
+                <ArrowUpRight className="icon-sm" /> {record?.status === "FAILED" ? `Retry ${activeProvider} Submission` : `Process with ${activeProvider}`}
               </>
             )}
           </button>
@@ -289,7 +356,7 @@ export function OrderFulfilmentCard({
           )}
           {isEligible && !allSkusMapped && (
             <p style={{ fontSize: "11px", color: "#dc2626", marginTop: "6px" }}>
-              Cannot submit: One or more line items are missing a verified Qikink My Products Store SKU.
+              Cannot submit: One or more line items are missing a verified {activeProvider} Store SKU.
             </p>
           )}
         </div>

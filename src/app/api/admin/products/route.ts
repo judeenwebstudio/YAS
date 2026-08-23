@@ -53,9 +53,10 @@ export async function POST(request: Request) {
     const variantsInput: VariantPayload[] = Array.isArray(raw.variants) ? raw.variants : [];
 
     const qikinkIdStr = String(raw.qikinkProductId ?? "").trim();
+    const getprintxIdStr = String(raw.getprintxProductId ?? "").trim();
     const generatedSku = typeof raw.sku === "string" && raw.sku.trim()
       ? raw.sku.trim()
-      : `BXJ-${qikinkIdStr || "PROD"}-${Date.now().toString().slice(-4)}`;
+      : `BXJ-${qikinkIdStr || getprintxIdStr || "PROD"}-${Date.now().toString().slice(-4)}`;
 
     const parsed = productSchema.safeParse({
       ...raw,
@@ -68,6 +69,9 @@ export async function POST(request: Request) {
       sku: generatedSku,
       hsnCode: typeof raw.hsnCode === "string" && raw.hsnCode.trim() ? raw.hsnCode.trim() : "6109",
       gstRate: Number(raw.gstRate ?? 5),
+      fulfillmentProvider: raw.fulfillmentProvider || "QIKINK",
+      getprintxProductId: getprintxIdStr || null,
+      getprintxDesignSku: typeof raw.getprintxDesignSku === "string" && raw.getprintxDesignSku.trim() ? raw.getprintxDesignSku.trim() : null,
     });
 
     if (!parsed.success) {
@@ -106,6 +110,31 @@ export async function POST(request: Request) {
       }
     }
 
+    // Duplicate getprintxSku Validation
+    const getprintxSkus = variantsInput
+      .map((v) => {
+        const rawV = v as unknown as Record<string, unknown>;
+        return rawV.getprintxSku ? String(rawV.getprintxSku).trim() : "";
+      })
+      .filter(Boolean);
+
+    if (new Set(getprintxSkus).size !== getprintxSkus.length) {
+      return NextResponse.json({ error: "Duplicate GetPrintX SKU found in variants payload." }, { status: 400 });
+    }
+
+    if (getprintxSkus.length > 0) {
+      const existingGpxVariant = await db.productVariant.findFirst({
+        where: { getprintxSku: { in: getprintxSkus } },
+      });
+
+      if (existingGpxVariant) {
+        return NextResponse.json(
+          { error: `GetPrintX SKU '${existingGpxVariant.getprintxSku}' is already mapped to another product variant.` },
+          { status: 400 }
+        );
+      }
+    }
+
     const hasPrimary = imagesInput.some((img: ImagePayload) => img.isPrimary);
     const preparedImages = imagesInput.map((img: ImagePayload, idx: number) => ({
       url: String(img.url),
@@ -119,15 +148,21 @@ export async function POST(request: Request) {
 
     const preparedVariants =
       variantsInput.length > 0
-        ? variantsInput.map((v) => ({
-            size: String(v.size),
-            colour: String(v.colour || "Default"),
-            sku: String(v.sku || `BXJ-${parsed.data.sku}-${v.size}`),
-            qikinkSku: v.qikinkSku ? String(v.qikinkSku).trim() : null,
-            qikinkProductSku: v.qikinkProductSku ? String(v.qikinkProductSku).trim() : null,
-            stock: typeof v.stock === "number" ? v.stock : 100,
-            inStock: v.inStock !== false,
-          }))
+        ? variantsInput.map((v) => {
+            const rawV = v as unknown as Record<string, unknown>;
+            return {
+              size: String(v.size),
+              colour: String(v.colour || "Default"),
+              sku: String(v.sku || `BXJ-${parsed.data.sku}-${v.size}`),
+              fulfillmentProvider: (rawV.fulfillmentProvider as unknown) || null,
+              qikinkSku: v.qikinkSku ? String(v.qikinkSku).trim() : null,
+              qikinkProductSku: v.qikinkProductSku ? String(v.qikinkProductSku).trim() : null,
+              getprintxSku: rawV.getprintxSku ? String(rawV.getprintxSku).trim() : null,
+              getprintxProductSku: rawV.getprintxProductSku ? String(rawV.getprintxProductSku).trim() : null,
+              stock: typeof v.stock === "number" ? v.stock : 100,
+              inStock: v.inStock !== false,
+            };
+          })
         : ["S", "M", "L", "XL", "XXL"].map((size) => ({
             size,
             colour: "Black",
@@ -142,6 +177,8 @@ export async function POST(request: Request) {
           ...parsed.data,
           qikinkProductId: qikinkIdStr || null,
           qikinkDesignSku: typeof raw.designSku === "string" && raw.designSku.trim() ? raw.designSku.trim() : null,
+          getprintxProductId: getprintxIdStr || null,
+          getprintxDesignSku: typeof raw.getprintxDesignSku === "string" && raw.getprintxDesignSku.trim() ? raw.getprintxDesignSku.trim() : null,
           fabric: typeof raw.fabric === "string" ? raw.fabric : "240 GSM heavy cotton",
           printMethod: typeof raw.printMethod === "string" ? raw.printMethod : "DTG",
           careInstructions: typeof raw.careInstructions === "string" ? raw.careInstructions : "Cold wash inside out",

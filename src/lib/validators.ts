@@ -57,4 +57,7 @@ export const productSchema = z.object({
   sku: z.string().min(3, "SKU must be at least 3 characters"),
   hsnCode: z.string().min(4, "HSN Code must be at least 4 characters").default("6109"),
   gstRate: z.number().min(0).max(28).default(5),
+  fulfillmentProvider: z.enum(["QIKINK", "GETPRINTX", "MANUAL"]).default("QIKINK"),
+  getprintxProductId: z.string().optional().nullable(),
+  getprintxDesignSku: z.string().optional().nullable(),
 });

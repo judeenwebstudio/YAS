@@ -18,6 +18,11 @@ const schema = z.object({
   NEXT_PUBLIC_SITE_URL: z.string().url().optional(),
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
+  GETPRINTX_ENABLED: z.enum(["true", "false"]).default("false"),
+  GETPRINTX_MODE: z.enum(["mock", "sandbox", "live"]).default("mock"),
+  GETPRINTX_API_URL: z.string().optional(),
+  GETPRINTX_API_KEY: z.string().optional(),
+  GETPRINTX_WEBHOOK_SECRET: z.string().optional(),
 });
 
 export const env = schema.parse(process.env);
@@ -26,6 +31,10 @@ export function validateProductionEnvironment(environment: NodeJS.ProcessEnv = p
   const strictProduction = environment.VERCEL_ENV === "production" || environment.YAS_VALIDATE_PRODUCTION_ENV === "true";
   if (!strictProduction) return { valid: true, missing: [] as string[] };
   const required = ["DATABASE_URL", "AUTH_SECRET", "NEXT_PUBLIC_SITE_URL"];
+  if (environment.GETPRINTX_ENABLED === "true") {
+    if (!environment.GETPRINTX_API_URL?.trim()) required.push("GETPRINTX_API_URL");
+    if (!environment.GETPRINTX_API_KEY?.trim()) required.push("GETPRINTX_API_KEY");
+  }
   const missing = required.filter((name) => !environment[name]?.trim());
   if ((environment.AUTH_SECRET?.length || 0) < 32) missing.push("AUTH_SECRET (minimum 32 characters)");
   if (environment.NEXT_PUBLIC_SITE_URL) {

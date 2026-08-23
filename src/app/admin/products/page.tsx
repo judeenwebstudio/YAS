@@ -15,6 +15,7 @@ export default async function AdminProductsPage() {
       price: true,
       salePrice: true,
       status: true,
+      fulfillmentProvider: true,
       category: {
         select: { name: true },
       },
